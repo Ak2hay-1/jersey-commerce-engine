@@ -46,7 +46,9 @@ export function parseDatabaseUrl(databaseUrl: string): ParsedDatabaseUrl {
 }
 
 /**
- * Run `pg_dump -Fc` to `outputPath`. Requires the postgresql client on PATH.
+ * Run `pg_dump -Fc --schema=public` to `outputPath`. Requires the postgresql client on PATH.
+ * Dumps only the `public` schema (all app tables); Supabase-managed schemas (auth, storage, ...)
+ * are not readable by the app role.
  */
 export async function dumpPostgresDatabase(
   databaseUrl: string,
@@ -58,7 +60,7 @@ export async function dumpPostgresDatabase(
   await new Promise<void>((resolve, reject) => {
     const child = spawn(
       'pg_dump',
-      ['-Fc', '-h', conn.host, '-p', conn.port, '-U', conn.user, '-d', conn.database, '-f', outputPath],
+      ['-Fc', '--schema=public', '-h', conn.host, '-p', conn.port, '-U', conn.user, '-d', conn.database, '-f', outputPath],
       {
         env: { ...process.env, PGPASSWORD: conn.password },
         stdio: ['ignore', 'ignore', 'pipe'],
