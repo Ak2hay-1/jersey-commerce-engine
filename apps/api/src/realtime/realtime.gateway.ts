@@ -1,14 +1,15 @@
-import { Logger } from '@nestjs/common';
+import { Inject, Logger, forwardRef } from '@nestjs/common';
 import { OnGatewayConnection, OnGatewayDisconnect, WebSocketGateway } from '@nestjs/websockets';
 import type { IncomingMessage } from 'node:http';
 import type { WebSocket } from 'ws';
 import { REALTIME_PATH } from '@jersey-commerce/utils';
 import { TokenService } from '../auth/token.service';
 import { ACCESS_TOKEN_TYPE } from '../auth/auth.constants';
+import { PosScannerService } from '../pos/pos-scanner.service';
 import { RealtimeService } from './realtime.service';
 
 interface AuthenticatedSocket extends WebSocket {
-  tenantId?: string;
+  realtimeChannels?: string[];
 }
 
 @WebSocketGateway({ path: REALTIME_PATH })
@@ -18,6 +19,8 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   constructor(
     private readonly realtime: RealtimeService,
     private readonly tokens: TokenService,
+    @Inject(forwardRef(() => PosScannerService))
+    private readonly scanners: PosScannerService,
   ) {}
 
   async handleConnection(client: AuthenticatedSocket, request: IncomingMessage): Promise<void> {
@@ -31,12 +34,25 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         client.close();
         return;
       }
+
+      if (token.startsWith('pss_')) {
+        const session = await this.scanners.resolveSessionToken(token);
+        if (!session) {
+          client.close();
+          return;
+        }
+        const channel = this.scanners.scannerRealtimeChannel(session.sessionId);
+        client.realtimeChannels = [channel];
+        this.realtime.register(channel, client);
+        return;
+      }
+
       const payload = this.tokens.verifyAccessToken(token);
       if (payload.typ !== ACCESS_TOKEN_TYPE || (await this.tokens.isAccessTokenDenied(payload.jti))) {
         client.close();
         return;
       }
-      client.tenantId = payload.tenantId;
+      client.realtimeChannels = [payload.tenantId];
       this.realtime.register(payload.tenantId, client);
     } catch (error) {
       this.logger.debug(
@@ -47,8 +63,8 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
   }
 
   handleDisconnect(client: AuthenticatedSocket): void {
-    if (client.tenantId) {
-      this.realtime.unregister(client.tenantId, client);
+    for (const channel of client.realtimeChannels ?? []) {
+      this.realtime.unregister(channel, client);
     }
   }
 

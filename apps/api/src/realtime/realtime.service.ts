@@ -6,9 +6,11 @@ import type { RealtimeEvent } from '@jersey-commerce/types';
 import { RedisService } from '../redis/redis.service';
 
 const CHANNEL_PREFIX = 'realtime:tenant:';
+const TARGET_CHANNEL_PREFIX = 'realtime:target:';
 
 interface PublishedEnvelope extends RealtimeEvent {
   origin: string;
+  targetChannel?: string;
 }
 
 @Injectable()
@@ -30,19 +32,27 @@ export class RealtimeService implements OnModuleInit, OnModuleDestroy {
         await this.subscriber.connect();
       }
       await this.subscriber.psubscribe(`${CHANNEL_PREFIX}*`);
+      await this.subscriber.psubscribe(`${TARGET_CHANNEL_PREFIX}*`);
       this.subscriber.on('pmessage', (_pattern, channel, message) => {
-        const tenantId = channel.slice(CHANNEL_PREFIX.length);
         try {
           const envelope = JSON.parse(message) as PublishedEnvelope;
           if (envelope.origin === this.instanceId) {
             return;
           }
-          this.fanout(tenantId, {
+          const event: RealtimeEvent = {
             action: envelope.action,
             entity: envelope.entity,
             entityId: envelope.entityId,
             at: envelope.at,
-          });
+            ...(envelope.data ? { data: envelope.data } : {}),
+          };
+          if (channel.startsWith(TARGET_CHANNEL_PREFIX)) {
+            this.fanout(channel.slice(TARGET_CHANNEL_PREFIX.length), event);
+            return;
+          }
+          if (channel.startsWith(CHANNEL_PREFIX)) {
+            this.fanout(channel.slice(CHANNEL_PREFIX.length), event);
+          }
         } catch (error) {
           this.logger.warn(
             `Ignored realtime payload: ${error instanceof Error ? error.message : String(error)}`,
@@ -59,27 +69,28 @@ export class RealtimeService implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy(): Promise<void> {
     if (this.subscriber && this.subscriber.status !== 'end') {
       await this.subscriber.punsubscribe(`${CHANNEL_PREFIX}*`);
+      await this.subscriber.punsubscribe(`${TARGET_CHANNEL_PREFIX}*`);
       await this.subscriber.quit();
     }
   }
 
-  register(tenantId: string, socket: WebSocket): void {
-    let group = this.sockets.get(tenantId);
+  register(channel: string, socket: WebSocket): void {
+    let group = this.sockets.get(channel);
     if (!group) {
       group = new Set();
-      this.sockets.set(tenantId, group);
+      this.sockets.set(channel, group);
     }
     group.add(socket);
   }
 
-  unregister(tenantId: string, socket: WebSocket): void {
-    const group = this.sockets.get(tenantId);
+  unregister(channel: string, socket: WebSocket): void {
+    const group = this.sockets.get(channel);
     if (!group) {
       return;
     }
     group.delete(socket);
     if (group.size === 0) {
-      this.sockets.delete(tenantId);
+      this.sockets.delete(channel);
     }
   }
 
@@ -88,6 +99,7 @@ export class RealtimeService implements OnModuleInit, OnModuleDestroy {
     entity: string;
     entityId: string;
     tenantId?: string;
+    data?: Record<string, unknown>;
   }): Promise<void> {
     if (!shouldPublishRealtime(input.action, input.tenantId) || !input.tenantId) {
       return;
@@ -97,6 +109,7 @@ export class RealtimeService implements OnModuleInit, OnModuleDestroy {
       entity: input.entity,
       entityId: input.entityId,
       at: new Date().toISOString(),
+      ...(input.data ? { data: input.data } : {}),
     };
     this.fanout(input.tenantId, event);
     try {
@@ -109,8 +122,36 @@ export class RealtimeService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private fanout(tenantId: string, event: RealtimeEvent): void {
-    const group = this.sockets.get(tenantId);
+  /** Publish only to sockets registered on a specific channel (e.g. a phone scanner session). */
+  async publishToChannel(
+    channel: string,
+    input: {
+      action: string;
+      entity: string;
+      entityId: string;
+      data?: Record<string, unknown>;
+    },
+  ): Promise<void> {
+    const event: RealtimeEvent = {
+      action: input.action,
+      entity: input.entity,
+      entityId: input.entityId,
+      at: new Date().toISOString(),
+      ...(input.data ? { data: input.data } : {}),
+    };
+    this.fanout(channel, event);
+    try {
+      const envelope: PublishedEnvelope = { ...event, origin: this.instanceId, targetChannel: channel };
+      await this.redis.getClient().publish(`${TARGET_CHANNEL_PREFIX}${channel}`, JSON.stringify(envelope));
+    } catch (error) {
+      this.logger.warn(
+        `Realtime targeted publish failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  private fanout(channel: string, event: RealtimeEvent): void {
+    const group = this.sockets.get(channel);
     if (!group?.size) {
       return;
     }

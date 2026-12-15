@@ -67,7 +67,10 @@ function emptySlide(): HomepageBannerSlide {
   };
 }
 
-function sectionOf(sections: HomepageSection[], type: HomepageSection['type']): HomepageSection | undefined {
+function sectionOf(
+  sections: HomepageSection[],
+  type: HomepageSection['type'],
+): HomepageSection | undefined {
   return sections.find((section) => section.type === type);
 }
 
@@ -77,7 +80,9 @@ function upsertSection(sections: HomepageSection[], next: HomepageSection): Home
   if (index === -1) {
     return [...withoutMarquee, next];
   }
-  return withoutMarquee.map((section, current) => (current === index ? { ...section, ...next } : section));
+  return withoutMarquee.map((section, current) =>
+    current === index ? { ...section, ...next } : section,
+  );
 }
 
 function withHeroFirst(sections: HomepageSection[]): HomepageSection[] {
@@ -157,8 +162,12 @@ export default function WebsitePage(): React.JSX.Element {
   useEffect(() => {
     Promise.all([
       apiRequest<WebsiteSettings>('/website/settings'),
-      loadRows<ProductListItem>(`/products${queryString({ page: 1, pageSize: 100, status: 'ACTIVE' })}`),
-      loadRows<CategoryDetail>(`/categories${queryString({ page: 1, pageSize: 100, status: 'ACTIVE' })}`),
+      loadRows<ProductListItem>(
+        `/products${queryString({ page: 1, pageSize: 100, status: 'ACTIVE' })}`,
+      ),
+      loadRows<CategoryDetail>(
+        `/categories${queryString({ page: 1, pageSize: 100, status: 'ACTIVE' })}`,
+      ),
     ])
       .then(([nextSettings, nextProducts, nextCategories]) => {
         setSettings(nextSettings);
@@ -168,26 +177,25 @@ export default function WebsitePage(): React.JSX.Element {
         setChrome({
           ...DEFAULT_STOREFRONT_CHROME,
           ...(nextSettings.chromeConfig ?? {}),
-          announcementMessages:
-            nextSettings.chromeConfig?.announcementMessages?.length
-              ? nextSettings.chromeConfig.announcementMessages
-              : DEFAULT_STOREFRONT_CHROME.announcementMessages,
-          headerNav:
-            nextSettings.chromeConfig?.headerNav?.length
-              ? nextSettings.chromeConfig.headerNav
-              : DEFAULT_STOREFRONT_CHROME.headerNav,
+          announcementMessages: nextSettings.chromeConfig?.announcementMessages?.length
+            ? nextSettings.chromeConfig.announcementMessages
+            : DEFAULT_STOREFRONT_CHROME.announcementMessages,
+          headerNav: nextSettings.chromeConfig?.headerNav?.length
+            ? nextSettings.chromeConfig.headerNav
+            : DEFAULT_STOREFRONT_CHROME.headerNav,
           guides: {
             ...DEFAULT_STOREFRONT_GUIDES,
             ...(nextSettings.chromeConfig?.guides ?? {}),
-            qualityTiers: (
-              nextSettings.chromeConfig?.guides?.qualityTiers?.length
-                ? nextSettings.chromeConfig.guides.qualityTiers
-                : DEFAULT_STOREFRONT_GUIDES.qualityTiers
+            qualityTiers: (nextSettings.chromeConfig?.guides?.qualityTiers?.length
+              ? nextSettings.chromeConfig.guides.qualityTiers
+              : DEFAULT_STOREFRONT_GUIDES.qualityTiers
             ).filter((tier) => tier.id !== 'full-sleeves'),
-            sizeChartRows:
-              nextSettings.chromeConfig?.guides?.sizeChartRows?.length
-                ? nextSettings.chromeConfig.guides.sizeChartRows
-                : DEFAULT_STOREFRONT_GUIDES.sizeChartRows,
+            sizeChartRows: nextSettings.chromeConfig?.guides?.sizeChartRows?.length
+              ? nextSettings.chromeConfig.guides.sizeChartRows
+              : DEFAULT_STOREFRONT_GUIDES.sizeChartRows,
+            playerSizeChartRows: nextSettings.chromeConfig?.guides?.playerSizeChartRows?.length
+              ? nextSettings.chromeConfig.guides.playerSizeChartRows
+              : DEFAULT_STOREFRONT_GUIDES.playerSizeChartRows,
           },
         });
         setSocialLinks({
@@ -202,20 +210,23 @@ export default function WebsitePage(): React.JSX.Element {
           ...loaded,
           ...(['featured-products', 'new-arrivals'] as const)
             .filter((type) => !loaded.some((section) => section.type === type))
-            .map(
-              (type): HomepageSection => ({
-                type,
-                enabled: true,
-                heading: type === 'featured-products' ? 'Featured products' : 'Latest drop',
-              }),
-            ),
+            .map((type): HomepageSection => ({
+              type,
+              enabled: true,
+              heading: type === 'featured-products' ? 'Featured products' : 'Latest drop',
+            })),
         ];
         setSections(withCatalogDefaults);
-        const featuredSection = withCatalogDefaults.find((section) => section.type === 'featured-categories');
+        const featuredSection = withCatalogDefaults.find(
+          (section) => section.type === 'featured-categories',
+        );
         const selected =
           featuredSection?.type === 'featured-categories' && featuredSection.categorySlugs?.length
             ? featuredSection.categorySlugs
-            : nextCategories.filter((item) => !item.parentId).slice(0, 3).map((item) => item.slug);
+            : nextCategories
+                .filter((item) => !item.parentId)
+                .slice(0, 3)
+                .map((item) => item.slug);
         setTiles(
           selected.map((slug) => {
             const category = nextCategories.find((item) => item.slug === slug);
@@ -238,7 +249,9 @@ export default function WebsitePage(): React.JSX.Element {
   }
 
   function updateSlide(index: number, patch: Partial<HomepageBannerSlide>): void {
-    const next = slides.map((slide, current) => (current === index ? { ...slide, ...patch } : slide));
+    const next = slides.map((slide, current) =>
+      current === index ? { ...slide, ...patch } : slide,
+    );
     patchSection('hero', {
       slides: next,
       heading: next[0]?.heading,
@@ -273,7 +286,9 @@ export default function WebsitePage(): React.JSX.Element {
             .map(([key, value]) => [key, value.trim()])
             .filter(([, value]) => value),
         ),
-        homepage: { sections: withHeroFirst(sections.filter((section) => section.type !== 'marquee')) },
+        homepage: {
+          sections: withHeroFirst(sections.filter((section) => section.type !== 'marquee')),
+        },
         footer,
         chrome,
       },
@@ -327,13 +342,17 @@ export default function WebsitePage(): React.JSX.Element {
           accentColor: settings?.accentColor ?? null,
           backgroundColor: settings?.backgroundColor ?? null,
           foregroundColor: settings?.foregroundColor ?? null,
-          homepageConfig: { sections: withHeroFirst(nextSections.filter((section) => section.type !== 'marquee')) },
+          homepageConfig: {
+            sections: withHeroFirst(nextSections.filter((section) => section.type !== 'marquee')),
+          },
           footerConfig: {
             ...footer,
             materials: footer.materials.map((item) => item.trim()).filter(Boolean),
           },
           chromeConfig: {
-            announcementMessages: chrome.announcementMessages.map((item) => item.trim()).filter(Boolean),
+            announcementMessages: chrome.announcementMessages
+              .map((item) => item.trim())
+              .filter(Boolean),
             headerNav: chrome.headerNav.filter((item) => item.href.trim() && item.label.trim()),
             guides: {
               qualityTiers: chrome.guides.qualityTiers
@@ -351,8 +370,12 @@ export default function WebsitePage(): React.JSX.Element {
                   size: row.size.trim(),
                   chest: row.chest.trim(),
                   length: row.length.trim(),
+                  sleeve: row.sleeve?.trim() || undefined,
                 }))
                 .filter((row) => row.size && row.chest && row.length),
+              playerSizeChartRows: chrome.guides.playerSizeChartRows
+                .map((row) => ({ size: row.size.trim(), chest: row.chest.trim() }))
+                .filter((row) => row.size && row.chest),
               sizeChartNote: chrome.guides.sizeChartNote.trim(),
             },
           },
@@ -372,15 +395,16 @@ export default function WebsitePage(): React.JSX.Element {
         guides: {
           ...DEFAULT_STOREFRONT_GUIDES,
           ...(updated.chromeConfig?.guides ?? chrome.guides),
-          qualityTiers: (
-            updated.chromeConfig?.guides?.qualityTiers?.length
-              ? updated.chromeConfig.guides.qualityTiers
-              : chrome.guides.qualityTiers
+          qualityTiers: (updated.chromeConfig?.guides?.qualityTiers?.length
+            ? updated.chromeConfig.guides.qualityTiers
+            : chrome.guides.qualityTiers
           ).filter((tier) => tier.id !== 'full-sleeves'),
-          sizeChartRows:
-            updated.chromeConfig?.guides?.sizeChartRows?.length
-              ? updated.chromeConfig.guides.sizeChartRows
-              : chrome.guides.sizeChartRows,
+          sizeChartRows: updated.chromeConfig?.guides?.sizeChartRows?.length
+            ? updated.chromeConfig.guides.sizeChartRows
+            : chrome.guides.sizeChartRows,
+          playerSizeChartRows: updated.chromeConfig?.guides?.playerSizeChartRows?.length
+            ? updated.chromeConfig.guides.playerSizeChartRows
+            : chrome.guides.playerSizeChartRows,
         },
       });
       setSaved('Storefront saved.');
@@ -408,7 +432,11 @@ export default function WebsitePage(): React.JSX.Element {
                 Open live site
               </a>
             </Button>
-            <Button type="button" variant="outline" onClick={() => setRefreshKey((value) => value + 1)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setRefreshKey((value) => value + 1)}
+            >
               Refresh preview
             </Button>
             {canEdit ? (
@@ -431,7 +459,9 @@ export default function WebsitePage(): React.JSX.Element {
                 type="button"
                 className={cn(
                   'rounded-md px-2 py-1 text-xs font-medium',
-                  panel === item.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground hover:bg-muted/80',
+                  panel === item.id
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted text-foreground hover:bg-muted/80',
                 )}
                 onClick={() => setPanel(item.id)}
               >
@@ -451,7 +481,9 @@ export default function WebsitePage(): React.JSX.Element {
                       value={settings?.logo}
                       canEdit={canEdit}
                       upload={uploadWebsiteImage}
-                      onChange={(url) => setSettings((current) => (current ? { ...current, logo: url } : current))}
+                      onChange={(url) =>
+                        setSettings((current) => (current ? { ...current, logo: url } : current))
+                      }
                       onError={(err) => setError(err.message)}
                     />
                   </div>
@@ -459,7 +491,11 @@ export default function WebsitePage(): React.JSX.Element {
                     <Label>Favicon</Label>
                     {settings?.favicon ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={resolveMediaUrl(settings.favicon)} alt="" className="h-10 w-10 rounded border object-contain p-1" />
+                      <img
+                        src={resolveMediaUrl(settings.favicon)}
+                        alt=""
+                        className="h-10 w-10 rounded border object-contain p-1"
+                      />
                     ) : null}
                     {canEdit ? (
                       <Input
@@ -469,7 +505,11 @@ export default function WebsitePage(): React.JSX.Element {
                           const file = event.target.files?.[0];
                           if (!file) return;
                           void uploadWebsiteImage(file)
-                            .then((url) => setSettings((current) => (current ? { ...current, favicon: url } : current)))
+                            .then((url) =>
+                              setSettings((current) =>
+                                current ? { ...current, favicon: url } : current,
+                              ),
+                            )
                             .catch((err: Error) => setError(err.message));
                         }}
                       />
@@ -500,7 +540,9 @@ export default function WebsitePage(): React.JSX.Element {
                         value={settings?.[key] || '#111111'}
                         disabled={!canEdit}
                         onChange={(event) =>
-                          setSettings((current) => (current ? { ...current, [key]: event.target.value } : current))
+                          setSettings((current) =>
+                            current ? { ...current, [key]: event.target.value } : current,
+                          )
                         }
                       />
                       <Input
@@ -508,7 +550,9 @@ export default function WebsitePage(): React.JSX.Element {
                         disabled={!canEdit}
                         placeholder="#111111"
                         onChange={(event) =>
-                          setSettings((current) => (current ? { ...current, [key]: event.target.value } : current))
+                          setSettings((current) =>
+                            current ? { ...current, [key]: event.target.value } : current,
+                          )
                         }
                       />
                     </div>
@@ -526,7 +570,9 @@ export default function WebsitePage(): React.JSX.Element {
                     value={settings?.seoTitle ?? ''}
                     disabled={!canEdit}
                     onChange={(event) =>
-                      setSettings((current) => (current ? { ...current, seoTitle: event.target.value } : current))
+                      setSettings((current) =>
+                        current ? { ...current, seoTitle: event.target.value } : current,
+                      )
                     }
                   />
                 </div>
@@ -538,7 +584,9 @@ export default function WebsitePage(): React.JSX.Element {
                     value={settings?.seoDescription ?? ''}
                     disabled={!canEdit}
                     onChange={(event) =>
-                      setSettings((current) => (current ? { ...current, seoDescription: event.target.value } : current))
+                      setSettings((current) =>
+                        current ? { ...current, seoDescription: event.target.value } : current,
+                      )
                     }
                   />
                 </div>
@@ -549,7 +597,9 @@ export default function WebsitePage(): React.JSX.Element {
                     value={settings?.contactPhone ?? ''}
                     disabled={!canEdit}
                     onChange={(event) =>
-                      setSettings((current) => (current ? { ...current, contactPhone: event.target.value } : current))
+                      setSettings((current) =>
+                        current ? { ...current, contactPhone: event.target.value } : current,
+                      )
                     }
                   />
                 </div>
@@ -560,7 +610,9 @@ export default function WebsitePage(): React.JSX.Element {
                     value={settings?.contactEmail ?? ''}
                     disabled={!canEdit}
                     onChange={(event) =>
-                      setSettings((current) => (current ? { ...current, contactEmail: event.target.value } : current))
+                      setSettings((current) =>
+                        current ? { ...current, contactEmail: event.target.value } : current,
+                      )
                     }
                   />
                 </div>
@@ -571,7 +623,9 @@ export default function WebsitePage(): React.JSX.Element {
                     value={settings?.contactAddress ?? ''}
                     disabled={!canEdit}
                     onChange={(event) =>
-                      setSettings((current) => (current ? { ...current, contactAddress: event.target.value } : current))
+                      setSettings((current) =>
+                        current ? { ...current, contactAddress: event.target.value } : current,
+                      )
                     }
                   />
                 </div>
@@ -584,7 +638,9 @@ export default function WebsitePage(): React.JSX.Element {
                     placeholder="Shown on /grievance"
                     onChange={(event) =>
                       setSettings((current) =>
-                        current ? { ...current, grievanceOfficerName: event.target.value } : current,
+                        current
+                          ? { ...current, grievanceOfficerName: event.target.value }
+                          : current,
                       )
                     }
                   />
@@ -599,7 +655,9 @@ export default function WebsitePage(): React.JSX.Element {
                     placeholder="Defaults to contact email if empty"
                     onChange={(event) =>
                       setSettings((current) =>
-                        current ? { ...current, grievanceOfficerEmail: event.target.value } : current,
+                        current
+                          ? { ...current, grievanceOfficerEmail: event.target.value }
+                          : current,
                       )
                     }
                   />
@@ -632,7 +690,9 @@ export default function WebsitePage(): React.JSX.Element {
                         onClick={() =>
                           setChrome((current) => ({
                             ...current,
-                            announcementMessages: current.announcementMessages.filter((_, i) => i !== index),
+                            announcementMessages: current.announcementMessages.filter(
+                              (_, i) => i !== index,
+                            ),
                           }))
                         }
                       >
@@ -734,12 +794,36 @@ export default function WebsitePage(): React.JSX.Element {
                     <p className="font-medium">Slide {index + 1}</p>
                     {slide.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={resolveMediaUrl(slide.image)} alt="" className="h-24 w-full rounded object-cover" />
+                      <img
+                        src={resolveMediaUrl(slide.image)}
+                        alt=""
+                        className="h-24 w-full rounded object-cover"
+                      />
                     ) : null}
-                    <Input value={slide.heading ?? ''} disabled={!canEdit} placeholder="Title" onChange={(e) => updateSlide(index, { heading: e.target.value })} />
-                    <Input value={slide.subheading ?? ''} disabled={!canEdit} placeholder="Subtitle" onChange={(e) => updateSlide(index, { subheading: e.target.value })} />
-                    <Input value={slide.ctaLabel ?? ''} disabled={!canEdit} placeholder="Button label" onChange={(e) => updateSlide(index, { ctaLabel: e.target.value })} />
-                    <Input value={slide.ctaHref ?? ''} disabled={!canEdit} placeholder="Button link" onChange={(e) => updateSlide(index, { ctaHref: e.target.value })} />
+                    <Input
+                      value={slide.heading ?? ''}
+                      disabled={!canEdit}
+                      placeholder="Title"
+                      onChange={(e) => updateSlide(index, { heading: e.target.value })}
+                    />
+                    <Input
+                      value={slide.subheading ?? ''}
+                      disabled={!canEdit}
+                      placeholder="Subtitle"
+                      onChange={(e) => updateSlide(index, { subheading: e.target.value })}
+                    />
+                    <Input
+                      value={slide.ctaLabel ?? ''}
+                      disabled={!canEdit}
+                      placeholder="Button label"
+                      onChange={(e) => updateSlide(index, { ctaLabel: e.target.value })}
+                    />
+                    <Input
+                      value={slide.ctaHref ?? ''}
+                      disabled={!canEdit}
+                      placeholder="Button link"
+                      onChange={(e) => updateSlide(index, { ctaHref: e.target.value })}
+                    />
                     {canEdit ? (
                       <Input
                         type="file"
@@ -756,7 +840,12 @@ export default function WebsitePage(): React.JSX.Element {
                   </div>
                 ))}
                 {canEdit ? (
-                  <Button type="button" variant="outline" size="sm" onClick={() => patchSection('hero', { slides: [...slides, emptySlide()] })}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => patchSection('hero', { slides: [...slides, emptySlide()] })}
+                  >
                     Add slide
                   </Button>
                 ) : null}
@@ -775,7 +864,9 @@ export default function WebsitePage(): React.JSX.Element {
                   <Input
                     value={statement?.subheading ?? ''}
                     disabled={!canEdit}
-                    onChange={(event) => patchSection('statement', { subheading: event.target.value })}
+                    onChange={(event) =>
+                      patchSection('statement', { subheading: event.target.value })
+                    }
                   />
                 </div>
                 <div className="space-y-2">
@@ -806,7 +897,9 @@ export default function WebsitePage(): React.JSX.Element {
                     value={latest?.heading ?? ''}
                     disabled={!canEdit}
                     placeholder="Latest kits"
-                    onChange={(event) => patchSection('new-arrivals', { heading: event.target.value })}
+                    onChange={(event) =>
+                      patchSection('new-arrivals', { heading: event.target.value })
+                    }
                   />
                   <Label>Latest drop products</Label>
                   <select
@@ -816,7 +909,9 @@ export default function WebsitePage(): React.JSX.Element {
                     value={latest?.productSlugs ?? []}
                     onChange={(event) =>
                       patchSection('new-arrivals', {
-                        productSlugs: Array.from(event.target.selectedOptions).map((option) => option.value),
+                        productSlugs: Array.from(event.target.selectedOptions).map(
+                          (option) => option.value,
+                        ),
                       })
                     }
                   >
@@ -833,7 +928,9 @@ export default function WebsitePage(): React.JSX.Element {
                     value={featured?.heading ?? ''}
                     disabled={!canEdit}
                     placeholder="Featured jerseys"
-                    onChange={(event) => patchSection('featured-products', { heading: event.target.value })}
+                    onChange={(event) =>
+                      patchSection('featured-products', { heading: event.target.value })
+                    }
                   />
                   <Label>Featured products</Label>
                   <select
@@ -843,7 +940,9 @@ export default function WebsitePage(): React.JSX.Element {
                     value={featured?.productSlugs ?? []}
                     onChange={(event) =>
                       patchSection('featured-products', {
-                        productSlugs: Array.from(event.target.selectedOptions).map((option) => option.value),
+                        productSlugs: Array.from(event.target.selectedOptions).map(
+                          (option) => option.value,
+                        ),
                       })
                     }
                   >
@@ -860,7 +959,9 @@ export default function WebsitePage(): React.JSX.Element {
                     value={collections?.heading ?? ''}
                     disabled={!canEdit}
                     placeholder="Section title"
-                    onChange={(event) => patchSection('featured-categories', { heading: event.target.value })}
+                    onChange={(event) =>
+                      patchSection('featured-categories', { heading: event.target.value })
+                    }
                   />
                   {tiles.map((tile, index) => (
                     <div key={tile.slug} className="space-y-1 rounded border p-2">
@@ -874,7 +975,11 @@ export default function WebsitePage(): React.JSX.Element {
                           setTiles((current) =>
                             current.map((row, i) =>
                               i === index
-                                ? { slug, name: category?.name ?? slug, image: category?.image ?? row.image }
+                                ? {
+                                    slug,
+                                    name: category?.name ?? slug,
+                                    image: category?.image ?? row.image,
+                                  }
                                 : row,
                             ),
                           );
@@ -891,7 +996,9 @@ export default function WebsitePage(): React.JSX.Element {
                         disabled={!canEdit}
                         onChange={(event) =>
                           setTiles((current) =>
-                            current.map((row, i) => (i === index ? { ...row, name: event.target.value } : row)),
+                            current.map((row, i) =>
+                              i === index ? { ...row, name: event.target.value } : row,
+                            ),
                           )
                         }
                       />
@@ -903,8 +1010,18 @@ export default function WebsitePage(): React.JSX.Element {
 
             {panel === 'footer' ? (
               <div className="grid gap-3">
-                <Input value={footer.kicker} disabled={!canEdit} placeholder="Kicker" onChange={(e) => setFooter((c) => ({ ...c, kicker: e.target.value }))} />
-                <Input value={footer.heading} disabled={!canEdit} placeholder="Heading" onChange={(e) => setFooter((c) => ({ ...c, heading: e.target.value }))} />
+                <Input
+                  value={footer.kicker}
+                  disabled={!canEdit}
+                  placeholder="Kicker"
+                  onChange={(e) => setFooter((c) => ({ ...c, kicker: e.target.value }))}
+                />
+                <Input
+                  value={footer.heading}
+                  disabled={!canEdit}
+                  placeholder="Heading"
+                  onChange={(e) => setFooter((c) => ({ ...c, heading: e.target.value }))}
+                />
                 <textarea
                   className="min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
                   value={footer.body}
@@ -912,16 +1029,25 @@ export default function WebsitePage(): React.JSX.Element {
                   placeholder="Body"
                   onChange={(e) => setFooter((c) => ({ ...c, body: e.target.value }))}
                 />
-                <Input value={footer.copyright} disabled={!canEdit} placeholder="Copyright" onChange={(e) => setFooter((c) => ({ ...c, copyright: e.target.value }))} />
-                {(['instagram', 'facebook', 'twitter', 'youtube', 'whatsapp'] as const).map((key) => (
-                  <Input
-                    key={key}
-                    value={socialLinks[key]}
-                    disabled={!canEdit}
-                    placeholder={key}
-                    onChange={(event) => setSocialLinks((current) => ({ ...current, [key]: event.target.value }))}
-                  />
-                ))}
+                <Input
+                  value={footer.copyright}
+                  disabled={!canEdit}
+                  placeholder="Copyright"
+                  onChange={(e) => setFooter((c) => ({ ...c, copyright: e.target.value }))}
+                />
+                {(['instagram', 'facebook', 'twitter', 'youtube', 'whatsapp'] as const).map(
+                  (key) => (
+                    <Input
+                      key={key}
+                      value={socialLinks[key]}
+                      disabled={!canEdit}
+                      placeholder={key}
+                      onChange={(event) =>
+                        setSocialLinks((current) => ({ ...current, [key]: event.target.value }))
+                      }
+                    />
+                  ),
+                )}
               </div>
             ) : null}
 
@@ -965,7 +1091,9 @@ export default function WebsitePage(): React.JSX.Element {
               <div className="space-y-6">
                 <div className="space-y-3">
                   <p className="text-sm font-medium">Quality Check tiers</p>
-                  <p className="text-muted-foreground">Shown on /quality-check. One bullet per line.</p>
+                  <p className="text-muted-foreground">
+                    Shown on /quality-check. One bullet per line.
+                  </p>
                   {chrome.guides.qualityTiers.map((tier, index) => (
                     <div key={tier.id || `tier-${index}`} className="space-y-2 rounded border p-3">
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -1050,7 +1178,9 @@ export default function WebsitePage(): React.JSX.Element {
                               ...current,
                               guides: {
                                 ...current.guides,
-                                qualityTiers: current.guides.qualityTiers.filter((_, i) => i !== index),
+                                qualityTiers: current.guides.qualityTiers.filter(
+                                  (_, i) => i !== index,
+                                ),
                               },
                             }))
                           }
@@ -1090,8 +1220,12 @@ export default function WebsitePage(): React.JSX.Element {
                 </div>
 
                 <div className="space-y-3 border-t pt-4">
-                  <p className="text-sm font-medium">Size chart</p>
-                  <p className="text-muted-foreground">Shown on /size-chart and product Size &amp; fit.</p>
+                  <p className="text-sm font-medium">
+                    Size chart — Fan / Master / Retro / Jacket (inches)
+                  </p>
+                  <p className="text-muted-foreground">
+                    Shown on /size-chart and product Size &amp; fit.
+                  </p>
                   <textarea
                     className="min-h-20 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
                     value={chrome.guides.sizeChartIntro}
@@ -1105,7 +1239,10 @@ export default function WebsitePage(): React.JSX.Element {
                     }
                   />
                   {chrome.guides.sizeChartRows.map((row, index) => (
-                    <div key={`size-${index}`} className="grid grid-cols-[4rem_1fr_1fr_auto] gap-2">
+                    <div
+                      key={`size-${index}`}
+                      className="grid grid-cols-[4rem_1fr_1fr_1fr_auto] gap-2"
+                    >
                       <Input
                         value={row.size}
                         disabled={!canEdit}
@@ -1125,7 +1262,7 @@ export default function WebsitePage(): React.JSX.Element {
                       <Input
                         value={row.chest}
                         disabled={!canEdit}
-                        placeholder="Chest (cm)"
+                        placeholder="Chest"
                         onChange={(event) =>
                           setChrome((current) => ({
                             ...current,
@@ -1141,7 +1278,7 @@ export default function WebsitePage(): React.JSX.Element {
                       <Input
                         value={row.length}
                         disabled={!canEdit}
-                        placeholder="Length (cm)"
+                        placeholder="Length"
                         onChange={(event) =>
                           setChrome((current) => ({
                             ...current,
@@ -1149,6 +1286,22 @@ export default function WebsitePage(): React.JSX.Element {
                               ...current.guides,
                               sizeChartRows: current.guides.sizeChartRows.map((item, i) =>
                                 i === index ? { ...item, length: event.target.value } : item,
+                              ),
+                            },
+                          }))
+                        }
+                      />
+                      <Input
+                        value={row.sleeve ?? ''}
+                        disabled={!canEdit}
+                        placeholder="Sleeves"
+                        onChange={(event) =>
+                          setChrome((current) => ({
+                            ...current,
+                            guides: {
+                              ...current.guides,
+                              sizeChartRows: current.guides.sizeChartRows.map((item, i) =>
+                                i === index ? { ...item, sleeve: event.target.value } : item,
                               ),
                             },
                           }))
@@ -1164,7 +1317,9 @@ export default function WebsitePage(): React.JSX.Element {
                               ...current,
                               guides: {
                                 ...current.guides,
-                                sizeChartRows: current.guides.sizeChartRows.filter((_, i) => i !== index),
+                                sizeChartRows: current.guides.sizeChartRows.filter(
+                                  (_, i) => i !== index,
+                                ),
                               },
                             }))
                           }
@@ -1184,12 +1339,90 @@ export default function WebsitePage(): React.JSX.Element {
                           ...current,
                           guides: {
                             ...current.guides,
-                            sizeChartRows: [...current.guides.sizeChartRows, { size: '', chest: '', length: '' }],
+                            sizeChartRows: [
+                              ...current.guides.sizeChartRows,
+                              { size: '', chest: '', length: '' },
+                            ],
                           },
                         }))
                       }
                     >
                       Add size row
+                    </Button>
+                  ) : null}
+                  <p className="pt-2 text-sm font-medium">
+                    Size chart — Player Quality (chest, inches)
+                  </p>
+                  {chrome.guides.playerSizeChartRows.map((row, index) => {
+                    const setRow = (patch: Partial<typeof row>): void =>
+                      setChrome((current) => ({
+                        ...current,
+                        guides: {
+                          ...current.guides,
+                          playerSizeChartRows: current.guides.playerSizeChartRows.map((item, i) =>
+                            i === index ? { ...item, ...patch } : item,
+                          ),
+                        },
+                      }));
+                    return (
+                      <div
+                        key={`player-size-${index}`}
+                        className="grid grid-cols-[4rem_1fr_auto] gap-2"
+                      >
+                        <Input
+                          value={row.size}
+                          disabled={!canEdit}
+                          placeholder="Size"
+                          onChange={(event) => setRow({ size: event.target.value })}
+                        />
+                        <Input
+                          value={row.chest}
+                          disabled={!canEdit}
+                          placeholder="Chest"
+                          onChange={(event) => setRow({ chest: event.target.value })}
+                        />
+                        {canEdit ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              setChrome((current) => ({
+                                ...current,
+                                guides: {
+                                  ...current.guides,
+                                  playerSizeChartRows: current.guides.playerSizeChartRows.filter(
+                                    (_, i) => i !== index,
+                                  ),
+                                },
+                              }))
+                            }
+                          >
+                            Remove
+                          </Button>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                  {canEdit ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setChrome((current) => ({
+                          ...current,
+                          guides: {
+                            ...current.guides,
+                            playerSizeChartRows: [
+                              ...current.guides.playerSizeChartRows,
+                              { size: '', chest: '' },
+                            ],
+                          },
+                        }))
+                      }
+                    >
+                      Add player size row
                     </Button>
                   ) : null}
                   <textarea

@@ -13,10 +13,11 @@ export function AnnouncementBar(): React.JSX.Element {
       : DEFAULT_STOREFRONT_CHROME.announcementMessages;
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
+  const messagesKey = messages.join('|');
 
   useEffect(() => {
     setIndex(0);
-  }, [messages.join('|')]);
+  }, [messagesKey]);
 
   useEffect(() => {
     if (reduced || messages.length <= 1) {

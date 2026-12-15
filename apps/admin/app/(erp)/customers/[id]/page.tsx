@@ -61,6 +61,7 @@ export default function CustomerDetailPage(): React.JSX.Element {
   useEffect(() => {
     if (isNew) return;
     load().catch((err: Error) => setError(err.message));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the route id changes
   }, [isNew, id]);
 
   async function onSubmit(event: FormEvent): Promise<void> {

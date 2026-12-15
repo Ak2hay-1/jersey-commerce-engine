@@ -67,17 +67,14 @@ export function CatalogView({
   const key = queryKey(query);
   const defaultKey = queryKey({ categorySlug, page: '1' });
   const [result, setResult] = useState(initialResult);
-  const [activeKey, setActiveKey] = useState(defaultKey);
 
   useEffect(() => {
     setResult(initialResult);
-    setActiveKey(defaultKey);
   }, [initialResult, defaultKey]);
 
   useEffect(() => {
     if (key === defaultKey) {
       setResult(initialResult);
-      setActiveKey(defaultKey);
       return;
     }
     let cancelled = false;
@@ -97,7 +94,6 @@ export function CatalogView({
       .then((next) => {
         if (!cancelled) {
           setResult(next);
-          setActiveKey(key);
         }
       })
       .catch(() => {

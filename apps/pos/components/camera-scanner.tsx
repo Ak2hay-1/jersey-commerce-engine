@@ -27,11 +27,22 @@ export function CameraScanner({
   onClose,
   onAdd,
   busy,
+  mode = 'cart',
+  onRelay,
+  title = 'Scan jersey tag',
+  subtitle = 'Point at the QR or barcode',
+  hideContinuousToggle = false,
 }: {
   open: boolean;
   onClose: () => void;
-  onAdd: (item: PosLookupItem) => Promise<void>;
+  onAdd?: (item: PosLookupItem) => Promise<void>;
   busy?: boolean;
+  /** `cart` resolves locally; `relay` sends the raw code to `onRelay` (phone → desktop). */
+  mode?: 'cart' | 'relay';
+  onRelay?: (rawValue: string) => Promise<string>;
+  title?: string;
+  subtitle?: string;
+  hideContinuousToggle?: boolean;
 }): React.JSX.Element | null {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -44,6 +55,8 @@ export function CameraScanner({
   const processingRef = useRef(false);
   const continuousRef = useRef(true);
   const onAddRef = useRef(onAdd);
+  const onRelayRef = useRef(onRelay);
+  const modeRef = useRef(mode);
   const busyRef = useRef(busy);
   const onCloseRef = useRef(onClose);
 
@@ -62,9 +75,11 @@ export function CameraScanner({
 
   useEffect(() => {
     onAddRef.current = onAdd;
+    onRelayRef.current = onRelay;
+    modeRef.current = mode;
     busyRef.current = busy;
     onCloseRef.current = onClose;
-  }, [busy, onAdd, onClose]);
+  }, [busy, mode, onAdd, onClose, onRelay]);
 
   useEffect(() => {
     continuousRef.current = continuous;
@@ -107,6 +122,18 @@ export function CameraScanner({
       cooldownUntilRef.current = now + COOLDOWN_MS;
       setError('');
       try {
+        if (modeRef.current === 'relay') {
+          const message = (await onRelayRef.current?.(code)) || 'Sent to register';
+          if (message.toLowerCase().includes('added') || message.toLowerCase().includes('pick size')) {
+            notifyScanSuccess();
+          }
+          showFlash(message);
+          if (!continuousRef.current) {
+            onCloseRef.current();
+          }
+          return;
+        }
+
         const items = await resolveScan(code);
         if (items.length === 0) {
           showFlash(`No product found for ${code}`);
@@ -120,6 +147,9 @@ export function CameraScanner({
         if (item.stockStatus === 'OUT_OF_STOCK') {
           showFlash(`${item.product.name} is out of stock`);
           return;
+        }
+        if (!onAddRef.current) {
+          throw new Error('Cart handler is missing.');
         }
         setAddingId(item.variant.id);
         await onAddRef.current(item);
@@ -319,7 +349,7 @@ export function CameraScanner({
   }
 
   async function pickSize(item: PosLookupItem): Promise<void> {
-    if (item.stockStatus === 'OUT_OF_STOCK' || busy) {
+    if (item.stockStatus === 'OUT_OF_STOCK' || busy || !onAdd) {
       return;
     }
     setAddingId(item.variant.id);
@@ -354,19 +384,21 @@ export function CameraScanner({
       <div className="relative flex h-full w-full flex-col overflow-hidden bg-black sm:h-[min(90vh,44rem)] sm:max-w-lg sm:rounded-2xl sm:shadow-2xl">
         <div className="relative z-20 flex items-center justify-between gap-2 px-3 py-3">
           <div className="min-w-0">
-            <p className="text-sm font-semibold">Scan jersey tag</p>
-            <p className="truncate text-xs text-white/70">Point at the QR or barcode</p>
+            <p className="text-sm font-semibold">{title}</p>
+            <p className="truncate text-xs text-white/70">{subtitle}</p>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            className="h-11 w-11 shrink-0 rounded-full bg-white/15 text-white hover:bg-white/25"
-            aria-label="Close scanner"
-            onClick={onClose}
-          >
-            <X className="h-5 w-5" />
-          </Button>
+          {mode === 'cart' ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              className="h-11 w-11 shrink-0 rounded-full bg-white/15 text-white hover:bg-white/25"
+              aria-label="Close scanner"
+              onClick={onClose}
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          ) : null}
         </div>
 
         <div className="relative min-h-0 flex-1 bg-black">
@@ -397,15 +429,17 @@ export function CameraScanner({
 
         <div className="z-20 space-y-3 border-t border-white/10 bg-black/90 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {error && permission === 'granted' ? <p className="text-sm text-red-300">{error}</p> : null}
-          <label className="flex items-center justify-between gap-3 rounded-xl bg-white/10 px-3 py-2.5 text-sm">
-            <span>Keep scanning</span>
-            <input
-              type="checkbox"
-              className="h-5 w-5 accent-[hsl(var(--primary))]"
-              checked={continuous}
-              onChange={(event) => setContinuous(event.target.checked)}
-            />
-          </label>
+          {!hideContinuousToggle ? (
+            <label className="flex items-center justify-between gap-3 rounded-xl bg-white/10 px-3 py-2.5 text-sm">
+              <span>Keep scanning</span>
+              <input
+                type="checkbox"
+                className="h-5 w-5 accent-[hsl(var(--primary))]"
+                checked={continuous}
+                onChange={(event) => setContinuous(event.target.checked)}
+              />
+            </label>
+          ) : null}
           <div className="flex items-center gap-2">
             {torchSupported ? (
               <Button

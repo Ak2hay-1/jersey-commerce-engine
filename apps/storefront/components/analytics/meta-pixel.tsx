@@ -24,6 +24,7 @@ fbq('track', 'PageView');
         `}
       </Script>
       <noscript>
+        {/* eslint-disable-next-line @next/next/no-img-element -- tracking pixel must be a raw img in noscript */}
         <img
           height="1"
           width="1"

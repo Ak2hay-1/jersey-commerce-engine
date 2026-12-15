@@ -58,6 +58,7 @@ export default function InventoryDetailPage(): React.JSX.Element {
 
   useEffect(() => {
     reload().catch((err: Error) => setError(err.message));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the route id changes
   }, [variantId]);
 
   async function onOpening(event: FormEvent): Promise<void> {

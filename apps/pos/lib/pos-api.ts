@@ -12,9 +12,13 @@ import type {
   PosLookupResult,
   PosReceiptFormat,
   PosReceiptResponse,
+  PosRemoteScanOutcome,
   PosSaleDto,
   PosSaleListResult,
   PosSaleQuery,
+  PosScannerPairOffer,
+  PosScannerPairStatus,
+  PosScannerSessionDto,
   PosSessionDto,
   PosSessionListResult,
   RefundPosSaleInput,
@@ -153,4 +157,44 @@ export function refundSale(id: string, input: RefundPosSaleInput): Promise<PosSa
 
 export function cancelSale(id: string, input: CancelPosSaleInput): Promise<PosSaleDto> {
   return apiRequest(`/pos/sales/${id}/cancel`, { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function createScannerPair(pairBaseUrl: string): Promise<PosScannerPairOffer> {
+  return apiRequest('/pos/scanner/pair', {
+    method: 'POST',
+    body: JSON.stringify({ pairBaseUrl }),
+  });
+}
+
+export function getScannerPairStatus(): Promise<PosScannerPairStatus> {
+  return apiRequest('/pos/scanner/pair');
+}
+
+export function touchScannerPresence(): Promise<{ ok: true; registerId: string }> {
+  return apiRequest('/pos/scanner/presence', { method: 'POST', body: '{}' });
+}
+
+export function disconnectScanner(sessionId?: string): Promise<{ ok: true }> {
+  return apiRequest('/pos/scanner/disconnect', {
+    method: 'POST',
+    body: JSON.stringify(sessionId ? { sessionId } : {}),
+  });
+}
+
+export function reportRemoteScanOutcome(outcome: PosRemoteScanOutcome): Promise<{ ok: true }> {
+  return apiRequest('/pos/scanner/outcome', {
+    method: 'POST',
+    body: JSON.stringify(outcome),
+  });
+}
+
+export function claimScannerSession(input: {
+  pairToken?: string;
+  shortCode?: string;
+  deviceName?: string;
+}): Promise<PosScannerSessionDto> {
+  return apiRequest('/pos/scanner/claim', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }

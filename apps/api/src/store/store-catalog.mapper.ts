@@ -12,6 +12,7 @@ import type {
   StorefrontGuidesConfig,
   StorefrontQualityTier,
   StorefrontSizeChartRow,
+  StorefrontPlayerSizeChartRow,
   StorefrontProductDetail,
   StorefrontProductListItem,
   StorefrontTheme,
@@ -92,11 +93,16 @@ function variantAvailable(variant: VariantRecord): number {
   if (variant.status !== 'ACTIVE') {
     return 0;
   }
-  return availableQuantity(variant.inventory?.quantity ?? 0, variant.inventory?.reservedQuantity ?? 0);
+  return availableQuantity(
+    variant.inventory?.quantity ?? 0,
+    variant.inventory?.reservedQuantity ?? 0,
+  );
 }
 
 function productAvailability(variants: VariantRecord[]): StorefrontAvailability {
-  const levels = variants.map((variant) => storefrontAvailability(variantAvailable(variant)).availability);
+  const levels = variants.map(
+    (variant) => storefrontAvailability(variantAvailable(variant)).availability,
+  );
   if (levels.includes('IN_STOCK')) {
     return 'IN_STOCK';
   }
@@ -120,7 +126,9 @@ export function toStorefrontListItem(product: {
   variants: VariantRecord[];
 }): StorefrontProductListItem {
   const active = product.variants.filter((variant) => variant.status === 'ACTIVE');
-  const priced = [...active].sort((a, b) => a.sellingPrice.toFixed(2).localeCompare(b.sellingPrice.toFixed(2), 'en'));
+  const priced = [...active].sort((a, b) =>
+    a.sellingPrice.toFixed(2).localeCompare(b.sellingPrice.toFixed(2), 'en'),
+  );
   const lowest = priced[0];
   const highest = priced[priced.length - 1];
   const primary = product.images.find((image) => image.isPrimary) ?? product.images[0] ?? null;
@@ -178,11 +186,17 @@ export function toStorefrontProductDetail(
   related: StorefrontProductListItem[],
 ): StorefrontProductDetail {
   const active = product.variants.filter((variant) => variant.status === 'ACTIVE');
-  const priced = [...active].sort((a, b) => a.sellingPrice.toFixed(2).localeCompare(b.sellingPrice.toFixed(2), 'en'));
+  const priced = [...active].sort((a, b) =>
+    a.sellingPrice.toFixed(2).localeCompare(b.sellingPrice.toFixed(2), 'en'),
+  );
   const lowest = priced[0];
   const highest = priced[priced.length - 1];
   const sizes = sortUniqueSizes(active.map((variant) => variant.size));
-  const colours = [...new Set(active.map((variant) => variant.color).filter((value): value is string => Boolean(value)))];
+  const colours = [
+    ...new Set(
+      active.map((variant) => variant.color).filter((value): value is string => Boolean(value)),
+    ),
+  ];
   return {
     id: product.id,
     name: product.name,
@@ -213,11 +227,22 @@ export function emptyFacets(): StorefrontCatalogFacets {
   return { sizes: [], colours: [], brands: [], minPrice: null, maxPrice: null };
 }
 
-export function toFacets(variants: FacetVariant[], brands: Array<string | null>): StorefrontCatalogFacets {
+export function toFacets(
+  variants: FacetVariant[],
+  brands: Array<string | null>,
+): StorefrontCatalogFacets {
   const sizes = sortUniqueSizes(variants.map((variant) => variant.size));
-  const colours = [...new Set(variants.map((variant) => variant.color).filter((value): value is string => Boolean(value)))].sort();
-  const uniqueBrands = [...new Set(brands.filter((value): value is string => Boolean(value)))].sort();
-  const prices = variants.map((variant) => variant.sellingPrice.toFixed(2)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const colours = [
+    ...new Set(
+      variants.map((variant) => variant.color).filter((value): value is string => Boolean(value)),
+    ),
+  ].sort();
+  const uniqueBrands = [
+    ...new Set(brands.filter((value): value is string => Boolean(value))),
+  ].sort();
+  const prices = variants
+    .map((variant) => variant.sellingPrice.toFixed(2))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   return {
     sizes,
     colours,
@@ -286,7 +311,9 @@ function parseStringList(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) {
     return undefined;
   }
-  const items = value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  const items = value.filter(
+    (item): item is string => typeof item === 'string' && item.trim().length > 0,
+  );
   return items.length ? items : undefined;
 }
 
@@ -358,7 +385,10 @@ export function defaultHomepageConfig(): HomepageConfig {
           { title: 'Free delivery', description: 'Complimentary delivery on orders above ₹2,000.' },
           { title: 'Secure checkout', description: 'Pay safely online with Razorpay.' },
           { title: 'Quality fabrics', description: 'Breathable knits and durable prints.' },
-          { title: 'Easy returns', description: 'Contact the store if a piece does not fit as expected.' },
+          {
+            title: 'Easy returns',
+            description: 'Contact the store if a piece does not fit as expected.',
+          },
         ],
       },
       {
@@ -412,16 +442,29 @@ export function toFooterConfig(value: unknown): StorefrontFooter {
   return {
     kicker: asString(record.kicker, DEFAULT_STOREFRONT_FOOTER.kicker, 80),
     heading: asString(record.heading, DEFAULT_STOREFRONT_FOOTER.heading, 240),
-    body: typeof record.body === 'string' ? record.body.trim().slice(0, 800) : DEFAULT_STOREFRONT_FOOTER.body,
+    body:
+      typeof record.body === 'string'
+        ? record.body.trim().slice(0, 800)
+        : DEFAULT_STOREFRONT_FOOTER.body,
     aboutTitle: asString(record.aboutTitle, DEFAULT_STOREFRONT_FOOTER.aboutTitle, 80),
-    aboutBody: typeof record.aboutBody === 'string' ? record.aboutBody.trim().slice(0, 2000) : DEFAULT_STOREFRONT_FOOTER.aboutBody,
+    aboutBody:
+      typeof record.aboutBody === 'string'
+        ? record.aboutBody.trim().slice(0, 2000)
+        : DEFAULT_STOREFRONT_FOOTER.aboutBody,
     materialsTitle: asString(record.materialsTitle, DEFAULT_STOREFRONT_FOOTER.materialsTitle, 80),
     materials: materials.slice(0, 12),
     showCollections: record.showCollections === false ? false : true,
-    collectionsTitle: asString(record.collectionsTitle, DEFAULT_STOREFRONT_FOOTER.collectionsTitle, 80),
+    collectionsTitle: asString(
+      record.collectionsTitle,
+      DEFAULT_STOREFRONT_FOOTER.collectionsTitle,
+      80,
+    ),
     shopTitle: asString(record.shopTitle, DEFAULT_STOREFRONT_FOOTER.shopTitle, 80),
     contactTitle: asString(record.contactTitle, DEFAULT_STOREFRONT_FOOTER.contactTitle, 80),
-    copyright: typeof record.copyright === 'string' ? record.copyright.trim().slice(0, 240) : DEFAULT_STOREFRONT_FOOTER.copyright,
+    copyright:
+      typeof record.copyright === 'string'
+        ? record.copyright.trim().slice(0, 240)
+        : DEFAULT_STOREFRONT_FOOTER.copyright,
   };
 }
 
@@ -478,14 +521,30 @@ function toSizeChartRows(value: unknown): StorefrontSizeChartRow[] {
       const size = typeof row.size === 'string' ? row.size.trim().slice(0, 16) : '';
       const chest = typeof row.chest === 'string' ? row.chest.trim().slice(0, 40) : '';
       const length = typeof row.length === 'string' ? row.length.trim().slice(0, 40) : '';
+      const sleeve = typeof row.sleeve === 'string' ? row.sleeve.trim().slice(0, 40) : '';
       if (!size || !chest || !length) {
         return null;
       }
-      return { size, chest, length };
+      return sleeve ? { size, chest, length, sleeve } : { size, chest, length };
     })
     .filter((item): item is StorefrontSizeChartRow => Boolean(item))
     .slice(0, 16);
   return rows.length ? rows : DEFAULT_STOREFRONT_GUIDES.sizeChartRows.map((row) => ({ ...row }));
+}
+
+function toPlayerSizeChartRows(value: unknown): StorefrontPlayerSizeChartRow[] {
+  const rows = (Array.isArray(value) ? value : [])
+    .map((item) => {
+      const row = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+      const size = typeof row.size === 'string' ? row.size.trim().slice(0, 16) : '';
+      const chest = typeof row.chest === 'string' ? row.chest.trim().slice(0, 40) : '';
+      return size && chest ? { size, chest } : null;
+    })
+    .filter((item): item is StorefrontPlayerSizeChartRow => Boolean(item))
+    .slice(0, 16);
+  return rows.length
+    ? rows
+    : DEFAULT_STOREFRONT_GUIDES.playerSizeChartRows.map((row) => ({ ...row }));
 }
 
 export function toGuidesConfig(value: unknown): StorefrontGuidesConfig {
@@ -497,6 +556,7 @@ export function toGuidesConfig(value: unknown): StorefrontGuidesConfig {
         bullets: [...tier.bullets],
       })),
       sizeChartRows: DEFAULT_STOREFRONT_GUIDES.sizeChartRows.map((row) => ({ ...row })),
+      playerSizeChartRows: DEFAULT_STOREFRONT_GUIDES.playerSizeChartRows.map((row) => ({ ...row })),
     };
   }
   const record = value as Record<string, unknown>;
@@ -507,6 +567,7 @@ export function toGuidesConfig(value: unknown): StorefrontGuidesConfig {
         ? record.sizeChartIntro.trim().slice(0, 800)
         : DEFAULT_STOREFRONT_GUIDES.sizeChartIntro,
     sizeChartRows: toSizeChartRows(record.sizeChartRows),
+    playerSizeChartRows: toPlayerSizeChartRows(record.playerSizeChartRows),
     sizeChartNote:
       typeof record.sizeChartNote === 'string' && record.sizeChartNote.trim()
         ? record.sizeChartNote.trim().slice(0, 400)
@@ -548,7 +609,9 @@ export function toChromeConfig(value: unknown): StorefrontChromeConfig {
         .slice(0, 12)
     : [];
   return {
-    announcementMessages: messages.length ? messages : [...DEFAULT_STOREFRONT_CHROME.announcementMessages],
+    announcementMessages: messages.length
+      ? messages
+      : [...DEFAULT_STOREFRONT_CHROME.announcementMessages],
     headerNav: headerNav.length ? headerNav : [...DEFAULT_STOREFRONT_CHROME.headerNav],
     guides: toGuidesConfig(record.guides),
   };
@@ -594,7 +657,9 @@ export function toWebsiteSettings(settings: {
 }): StorefrontWebsiteSettings {
   const social = asRecord(settings.socialLinks);
   const socialLinks = Object.fromEntries(
-    Object.entries(social).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+    Object.entries(social).filter(
+      (entry): entry is [string, string] => typeof entry[1] === 'string',
+    ),
   );
   return {
     contactPhone: settings.contactPhone,
@@ -603,9 +668,10 @@ export function toWebsiteSettings(settings: {
     grievanceOfficerName: settings.grievanceOfficerName ?? null,
     grievanceOfficerEmail: settings.grievanceOfficerEmail ?? null,
     socialLinks,
-    businessHours: typeof settings.businessHours === 'object' && settings.businessHours !== null
-      ? (settings.businessHours as Record<string, unknown>)
-      : null,
+    businessHours:
+      typeof settings.businessHours === 'object' && settings.businessHours !== null
+        ? (settings.businessHours as Record<string, unknown>)
+        : null,
     seoTitle: settings.seoTitle,
     seoDescription: settings.seoDescription,
     homepage: toHomepageConfig(settings.homepageConfig),
@@ -692,7 +758,8 @@ export function toBootstrap(input: {
       website ?? {
         contactPhone: input.tenant.contactPhone,
         contactEmail: input.tenant.contactEmail,
-        contactAddress: [input.tenant.address, input.tenant.city].filter(Boolean).join(', ') || null,
+        contactAddress:
+          [input.tenant.address, input.tenant.city].filter(Boolean).join(', ') || null,
         socialLinks: {},
         businessHours: null,
         seoTitle: input.tenant.name,

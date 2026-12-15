@@ -21,3 +21,4 @@ export {
   compareProductSizes,
   sortUniqueSizes,
 } from './product-sizes';
+export { parseScanValue, type ParsedScanValue } from './scan-value';

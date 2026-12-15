@@ -177,12 +177,21 @@ export interface StorefrontSizeChartRow {
   size: string;
   chest: string;
   length: string;
+  sleeve?: string;
+}
+
+export interface StorefrontPlayerSizeChartRow {
+  size: string;
+  chest: string;
 }
 
 export interface StorefrontGuidesConfig {
   qualityTiers: StorefrontQualityTier[];
   sizeChartIntro: string;
+  /** Fan / Master / Retro / Jacket chart, in inches. */
   sizeChartRows: StorefrontSizeChartRow[];
+  /** Player Quality chart (slimmer fit), chest only, in inches. */
+  playerSizeChartRows: StorefrontPlayerSizeChartRow[];
   sizeChartNote: string;
 }
 
@@ -191,7 +200,8 @@ export const DEFAULT_STOREFRONT_GUIDES: StorefrontGuidesConfig = {
     {
       id: 'master',
       title: 'MASTER / FAN VERSION',
-      intro: 'Everyday match-day quality — the classic fan jersey for stands, street, and training.',
+      intro:
+        'Everyday match-day quality — the classic fan jersey for stands, street, and training.',
       bullets: [
         'Comfortable replica-inspired fabric',
         'Regular athletic fit',
@@ -199,12 +209,14 @@ export const DEFAULT_STOREFRONT_GUIDES: StorefrontGuidesConfig = {
         'Breathable for all-day wear',
         'Great value for weekly wear',
       ],
-      closing: 'Perfect for fans who want authentic look and everyday comfort without match-day pricing.',
+      closing:
+        'Perfect for fans who want authentic look and everyday comfort without match-day pricing.',
     },
     {
       id: 'player',
       title: 'PLAYER VERSION {Authentic}',
-      intro: 'The highest quality for modern football jerseys, inspired by what professionals wear on the pitch.',
+      intro:
+        'The highest quality for modern football jerseys, inspired by what professionals wear on the pitch.',
       bullets: [
         'Premium performance fabric',
         'Lightweight & breathable',
@@ -217,7 +229,8 @@ export const DEFAULT_STOREFRONT_GUIDES: StorefrontGuidesConfig = {
     {
       id: 'retro',
       title: 'AUTHENTIC RETRO JERSEYS',
-      intro: 'Classic seasons brought back — heritage colourways, period detailing, and throwback fits.',
+      intro:
+        'Classic seasons brought back — heritage colourways, period detailing, and throwback fits.',
       bullets: [
         'Season-inspired heritage designs',
         'Soft, durable fabric with vintage feel',
@@ -231,14 +244,21 @@ export const DEFAULT_STOREFRONT_GUIDES: StorefrontGuidesConfig = {
   sizeChartIntro:
     'Our jerseys follow a regular athletic replica fit — true to size for most fans. Prefer a looser street look? Size up. Between sizes? Choose the larger size for comfort across the chest and shoulders.',
   sizeChartRows: [
-    { size: 'S', chest: '96–101', length: '70' },
-    { size: 'M', chest: '102–107', length: '72' },
-    { size: 'L', chest: '108–113', length: '74' },
-    { size: 'XL', chest: '114–119', length: '76' },
-    { size: 'XXL', chest: '120–125', length: '78' },
+    { size: 'S', chest: '38', length: '26', sleeve: '7' },
+    { size: 'M', chest: '40', length: '27', sleeve: '7.5' },
+    { size: 'L', chest: '42', length: '28', sleeve: '8' },
+    { size: 'XL', chest: '44', length: '29', sleeve: '8.5' },
+    { size: 'XXL', chest: '46', length: '30', sleeve: '9' },
+  ],
+  playerSizeChartRows: [
+    { size: 'S', chest: '36' },
+    { size: 'M', chest: '38' },
+    { size: 'L', chest: '40' },
+    { size: 'XL', chest: '42' },
+    { size: 'XXL', chest: '44' },
   ],
   sizeChartNote:
-    'Measure a favourite jersey flat: chest is armpit to armpit × 2; length is from the high point of the shoulder to the hem. All measurements in centimetres.',
+    'Measure a favourite jersey flat: chest is armpit to armpit × 2; length is from the high point of the shoulder to the hem. Player Quality jerseys run slimmer — size up for a relaxed fit. All measurements in inches.',
 };
 
 export interface StorefrontChromeConfig {
@@ -407,9 +427,4 @@ export interface CheckoutQuote {
   canCheckout: boolean;
 }
 
-export type {
-  CategoryDetail,
-  CategorySummary,
-  ProductSort,
-  StockStatus,
-};
+export type { CategoryDetail, CategorySummary, ProductSort, StockStatus };

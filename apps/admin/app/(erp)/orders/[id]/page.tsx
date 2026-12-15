@@ -99,6 +99,7 @@ export default function OrderDetailPage(): React.JSX.Element {
     if (!isNew) {
       load().catch((err: Error) => setError(err.message));
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the route id changes
   }, [isNew, id]);
 
   async function onCreate(event: FormEvent): Promise<void> {

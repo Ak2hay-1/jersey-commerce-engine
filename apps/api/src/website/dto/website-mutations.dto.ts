@@ -301,15 +301,33 @@ export class SizeChartRowDto {
   @MaxLength(16)
   size!: string;
 
-  @ApiProperty({ example: '102–107' })
+  @ApiProperty({ example: '40' })
   @IsString()
   @MaxLength(40)
   chest!: string;
 
-  @ApiProperty({ example: '72' })
+  @ApiProperty({ example: '27' })
   @IsString()
   @MaxLength(40)
   length!: string;
+
+  @ApiPropertyOptional({ example: '7.5' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  sleeve?: string;
+}
+
+export class PlayerSizeChartRowDto {
+  @ApiProperty({ example: 'M' })
+  @IsString()
+  @MaxLength(16)
+  size!: string;
+
+  @ApiProperty({ example: '38' })
+  @IsString()
+  @MaxLength(40)
+  chest!: string;
 }
 
 export class GuidesConfigDto {
@@ -334,6 +352,14 @@ export class GuidesConfigDto {
   @ValidateNested({ each: true })
   @Type(() => SizeChartRowDto)
   sizeChartRows?: SizeChartRowDto[];
+
+  @ApiPropertyOptional({ type: [PlayerSizeChartRowDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(16)
+  @ValidateNested({ each: true })
+  @Type(() => PlayerSizeChartRowDto)
+  playerSizeChartRows?: PlayerSizeChartRowDto[];
 
   @ApiPropertyOptional()
   @IsOptional()

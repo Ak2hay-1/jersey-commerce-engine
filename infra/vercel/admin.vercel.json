@@ -44,6 +44,8 @@
     { "source": "/users/:id", "destination": "/users/[id]/index.html" },
     { "source": "/users/:id/", "destination": "/users/[id]/index.html" },
     { "source": "/pos/sales/:id", "destination": "/pos/sales/[id]/index.html" },
-    { "source": "/pos/sales/:id/", "destination": "/pos/sales/[id]/index.html" }
+    { "source": "/pos/sales/:id/", "destination": "/pos/sales/[id]/index.html" },
+    { "source": "/pos/scanner", "destination": "/pos/scanner/index.html" },
+    { "source": "/pos/scanner/", "destination": "/pos/scanner/index.html" }
   ]
 }

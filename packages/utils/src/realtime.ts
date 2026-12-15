@@ -3,6 +3,7 @@ export interface RealtimeEventPayload {
   entity: string;
   entityId: string;
   at: string;
+  data?: Record<string, unknown>;
 }
 
 const RESOURCE_ENTITIES: Record<string, readonly string[]> = {
@@ -155,7 +156,13 @@ export function openRealtimeSocket(options: {
       try {
         const payload = JSON.parse(String(event.data)) as RealtimeEventPayload;
         if (payload?.entity && payload.action) {
-          options.onEvent(payload);
+          options.onEvent({
+            action: payload.action,
+            entity: payload.entity,
+            entityId: payload.entityId,
+            at: payload.at,
+            ...(payload.data ? { data: payload.data } : {}),
+          });
         }
       } catch {
         /* ignore malformed frames */

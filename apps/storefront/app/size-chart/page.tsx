@@ -7,37 +7,47 @@ import { Magnetic } from '../../components/motion/magnetic';
 import { Reveal } from '../../components/motion/reveal';
 import { SplitHeading } from '../../components/motion/split-heading';
 import { pageShare } from '../../lib/page-meta';
+import { SizeChartTables } from '../../components/catalog/size-guide-dialog';
 
 export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageShare({
     title: 'Size Chart',
-    description: 'Jerzyfy jersey size chart in centimetres — chest and length by size.',
+    description:
+      'Jerzyfy jersey size chart in inches — Fan, Master, Retro, Jacket and Player Quality fits.',
     path: '/size-chart',
   });
 }
 
 export default async function SizeChartPage(): Promise<React.JSX.Element> {
-  let intro = DEFAULT_STOREFRONT_GUIDES.sizeChartIntro;
-  let rows = DEFAULT_STOREFRONT_GUIDES.sizeChartRows;
-  let note = DEFAULT_STOREFRONT_GUIDES.sizeChartNote;
+  let guides = DEFAULT_STOREFRONT_GUIDES;
   try {
     const options = await serverTenantOptions();
     const store = await cachedBootstrap(tenantKey(options));
-    const guides = store.website.chrome?.guides;
-    if (guides) {
-      intro = guides.sizeChartIntro || intro;
-      rows = guides.sizeChartRows?.length ? guides.sizeChartRows : rows;
-      note = guides.sizeChartNote || note;
+    const saved = store.website.chrome?.guides;
+    if (saved) {
+      guides = {
+        ...guides,
+        sizeChartIntro: saved.sizeChartIntro || guides.sizeChartIntro,
+        sizeChartRows: saved.sizeChartRows?.length ? saved.sizeChartRows : guides.sizeChartRows,
+        playerSizeChartRows: saved.playerSizeChartRows?.length
+          ? saved.playerSizeChartRows
+          : guides.playerSizeChartRows,
+        sizeChartNote: saved.sizeChartNote || guides.sizeChartNote,
+      };
     }
   } catch {
     // Defaults still render offline.
   }
+  const intro = guides.sizeChartIntro;
+  const note = guides.sizeChartNote;
 
   return (
     <div className="mx-auto max-w-3xl store-gutter py-12 md:py-24">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Guides</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+        Guides
+      </p>
       <SplitHeading
         as="h1"
         text="Size Chart"
@@ -47,34 +57,8 @@ export default async function SizeChartPage(): Promise<React.JSX.Element> {
         <p>{intro}</p>
       </Reveal>
 
-      <Reveal className="mt-10 overflow-x-auto border-t border-foreground/10 pt-8">
-        <table className="w-full min-w-[18rem] border-collapse text-left text-sm md:text-base">
-          <caption className="sr-only">Jersey size chart in centimetres</caption>
-          <thead>
-            <tr className="border-b border-foreground/15 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-              <th scope="col" className="py-3 pr-3 font-semibold">
-                Size
-              </th>
-              <th scope="col" className="py-3 pr-3 font-semibold">
-                Chest (cm)
-              </th>
-              <th scope="col" className="py-3 font-semibold">
-                Length (cm)
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.size} className="border-b border-foreground/10">
-                <th scope="row" className="py-3 pr-3 font-heading text-lg font-semibold uppercase text-foreground">
-                  {row.size}
-                </th>
-                <td className="tabular py-3 pr-3 text-muted-foreground">{row.chest}</td>
-                <td className="tabular py-3 text-muted-foreground">{row.length}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <Reveal className="mt-10 border-t border-foreground/10 pt-8">
+        <SizeChartTables guides={guides} />
         {note ? <p className="mt-6 text-sm leading-relaxed text-muted-foreground">{note}</p> : null}
       </Reveal>
 

@@ -93,7 +93,6 @@ export function CinematicHero({
     resolveDemoMediaUrl(fallbackImage?.url) ||
     DEMO_HERO_IMAGE;
 
-  const brand = store.tenant.name?.trim() || 'Jerzyfy';
   const kicker = product?.name?.trim() || 'Featured kit';
   const headline = section?.heading?.trim() || 'Football Jerseys 2026/27';
   const body =

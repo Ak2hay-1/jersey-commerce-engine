@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, forwardRef } from '@nestjs/common';
 import { Prisma } from '../prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { asTx } from '../prisma/as-tx';
@@ -12,6 +12,7 @@ import { canViewAllPosData, expectedCash, money } from './pos-money';
 import { toSessionDto } from './pos.mapper';
 import type { ClosePosSessionDto, OpenPosSessionDto } from './dto/session.dto';
 import { assertFound } from '../common/http/assert-found';
+import { PosScannerService } from './pos-scanner.service';
 
 const sessionUser = { select: { id: true, name: true, email: true } } as const;
 
@@ -20,6 +21,8 @@ export class PosSessionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    @Inject(forwardRef(() => PosScannerService))
+    private readonly scanners: PosScannerService,
   ) {}
 
   async open(actor: AuthPrincipal, dto: OpenPosSessionDto) {
@@ -147,7 +150,9 @@ export class PosSessionService {
         },
         tx,
       );
-      return toSessionDto(closed);
+      const closedDto = toSessionDto(closed);
+      await this.scanners.revokeAllForRegister(closed.id).catch(() => undefined);
+      return closedDto;
     });
   }
 

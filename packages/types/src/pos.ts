@@ -122,6 +122,64 @@ export interface PosLookupItem {
   stockStatus: StockStatus | string;
 }
 
+/** Outcome status shown on the phone after a remote scan. */
+export const POS_REMOTE_SCAN_STATUSES = [
+  'added',
+  'out_of_stock',
+  'not_found',
+  'need_size',
+  'register_offline',
+  'error',
+] as const;
+export type PosRemoteScanStatus = (typeof POS_REMOTE_SCAN_STATUSES)[number];
+
+export interface PosScannerPairOffer {
+  pairToken: string;
+  shortCode: string;
+  pairUrl: string;
+  registerId: string;
+  expiresAt: string;
+}
+
+export interface PosScannerDevice {
+  sessionId: string;
+  deviceName: string;
+  pairedAt: string;
+}
+
+export interface PosScannerPairStatus {
+  registerId: string;
+  offer: PosScannerPairOffer | null;
+  devices: PosScannerDevice[];
+  registerOnline: boolean;
+}
+
+export interface PosScannerSessionDto {
+  sessionId: string;
+  registerId: string;
+  deviceName: string;
+  sessionToken: string;
+  expiresAt: string;
+  registerOnline: boolean;
+}
+
+export interface PosRemoteScanOutcome {
+  scanId: string;
+  status: PosRemoteScanStatus;
+  message: string;
+  productName?: string;
+  variantLabel?: string;
+  price?: string;
+}
+
+export interface PosRemoteScanEventData {
+  registerId: string;
+  sessionId: string;
+  scanId: string;
+  rawValue: string;
+  items: PosLookupItem[];
+}
+
 export interface PosSaleParty {
   id: string;
   name: string;

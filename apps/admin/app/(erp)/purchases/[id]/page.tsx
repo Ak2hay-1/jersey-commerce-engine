@@ -108,6 +108,7 @@ export default function PurchaseDetailPage(): React.JSX.Element {
     if (!isNew) {
       load().catch((err: Error) => setError(err.message));
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the route id changes
   }, [isNew, id]);
 
   const draftable = isNew || row?.status === 'DRAFT';
