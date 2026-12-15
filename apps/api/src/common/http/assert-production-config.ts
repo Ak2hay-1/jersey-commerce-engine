@@ -1,3 +1,5 @@
+import { resolveR2MediaConfig } from '../../storage/r2-storage.service';
+
 const PLACEHOLDER_MARKERS = ['replace-with', 'change-me', 'changeme', 'dev-secret', 'your-secret', 'example'];
 const MIN_SECRET_LENGTH = 32;
 
@@ -79,6 +81,12 @@ export function evaluateProductionConfig(env: Env): ProductionConfigReport {
     warnings.push(
       'BACKUP_ENCRYPTION_KEY is set but Cloudflare R2 backup env is incomplete; offsite uploads are not armed. Set R2_ACCOUNT_ID (or R2_ENDPOINT), R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BACKUP_BUCKET.',
     );
+  }
+  if ((env.STORAGE_DRIVER ?? '').trim().toLowerCase() === 'r2') {
+    const { missing } = resolveR2MediaConfig(env);
+    if (missing.length > 0) {
+      errors.push(`STORAGE_DRIVER=r2 requires ${missing.join(', ')}.`);
+    }
   }
   checkOptionalSecret('BOOTSTRAP_SECRET', env.BOOTSTRAP_SECRET, errors);
   checkOptionalSecret('STOREFRONT_PROXY_SECRET', env.STOREFRONT_PROXY_SECRET, errors);

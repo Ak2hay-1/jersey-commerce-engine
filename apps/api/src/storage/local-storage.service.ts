@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { access, mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ObjectStorage, type PutObjectInput, type StoredObject } from './storage.types';
+import { ObjectStorage, type PutObjectInput, type StoredObject, type StoredObjectStream } from './storage.types';
 
 @Injectable()
 export class LocalObjectStorage extends ObjectStorage {
@@ -44,5 +45,16 @@ export class LocalObjectStorage extends ObjectStorage {
         throw error;
       }
     }
+  }
+
+  async get(storageKey: string): Promise<StoredObjectStream | null> {
+    let absolute: string;
+    try {
+      absolute = this.resolveAbsolute(storageKey);
+      await access(absolute);
+    } catch {
+      return null;
+    }
+    return { stream: createReadStream(absolute) };
   }
 }

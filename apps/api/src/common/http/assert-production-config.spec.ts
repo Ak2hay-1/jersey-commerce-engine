@@ -71,6 +71,15 @@ describe('evaluateProductionConfig', () => {
     expect(report.warnings.some((w) => w.includes('R2 backup env is incomplete'))).toBe(true);
   });
 
+  it('rejects STORAGE_DRIVER=r2 without media bucket or credentials, naming only env vars', () => {
+    expect(evaluateProductionConfig({ ...safeEnv, STORAGE_DRIVER: 'R2 ' }).errors).toEqual([
+      'STORAGE_DRIVER=r2 requires R2_MEDIA_BUCKET.',
+    ]);
+    const report = evaluateProductionConfig({ ...safeEnv, STORAGE_DRIVER: 'r2', R2_SECRET_ACCESS_KEY: '', R2_MEDIA_BUCKET: 'media' });
+    expect(report.errors).toEqual(['STORAGE_DRIVER=r2 requires R2_SECRET_ACCESS_KEY.']);
+    expect(evaluateProductionConfig({ ...safeEnv, STORAGE_DRIVER: 'r2', R2_MEDIA_BUCKET: 'media' }).errors).toEqual([]);
+  });
+
   it('rejects short optional secrets when set', () => {
     expect(evaluateProductionConfig({ ...safeEnv, BOOTSTRAP_SECRET: 'tiny' }).errors[0]).toMatch(/BOOTSTRAP_SECRET/);
   });

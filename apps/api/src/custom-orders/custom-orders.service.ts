@@ -6,8 +6,6 @@ import {
   NotFoundException,
   StreamableFile,
 } from '@nestjs/common';
-import { createReadStream } from 'node:fs';
-import { access } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import {
   CUSTOM_ORDER_COMMUNICATION_TYPES,
@@ -29,7 +27,6 @@ import { CustomersService } from '../customers/customers.service';
 import { InventoryService } from '../inventory/inventory.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PaymentProcessor } from '../payments/payment-processor.service';
-import { LocalObjectStorage } from '../storage/local-storage.service';
 import { OBJECT_STORAGE, type ObjectStorage } from '../storage/storage.types';
 import { money, roundMoney } from '../pos/pos-money';
 import { moneyString } from '../catalog/money';
@@ -88,7 +85,6 @@ export class CustomOrdersService {
     private readonly inventory: InventoryService,
     private readonly payments: PaymentsService,
     private readonly processor: PaymentProcessor,
-    private readonly localStorage: LocalObjectStorage,
     @Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage,
     private readonly notifications: NotificationSettingsService,
   ) {}
@@ -866,19 +862,14 @@ export class CustomOrdersService {
     }
     const record = await this.prisma.customOrderFile.findFirst({ where: { id: file.id, tenantId } });
     const stored = assertFound(record, 'File not found');
-    let absolute: string;
-    try {
-      absolute = this.localStorage.resolveAbsolute(stored.storageKey);
-    } catch {
+    const object = await this.storage.get(stored.storageKey);
+    if (!object) {
       throw new NotFoundException('File not found.');
     }
-    await access(absolute).catch(() => {
-      throw new NotFoundException('File not found.');
-    });
     const filename = sanitizeOriginalFilename(stored.originalFilename);
     return {
       file: stored,
-      stream: new StreamableFile(createReadStream(absolute), {
+      stream: new StreamableFile(object.stream, {
         type: stored.mimeType,
         disposition: `inline; filename="${filename.replace(/"/g, '')}"`,
       }),

@@ -1,15 +1,13 @@
-import { createReadStream } from 'node:fs';
-import { access } from 'node:fs/promises';
-import { Controller, Get, NotFoundException, Param, Res, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Inject, NotFoundException, Param, Res, StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '../common/decorators/public.decorator';
-import { LocalObjectStorage } from './local-storage.service';
+import { OBJECT_STORAGE, type ObjectStorage } from './storage.types';
 
 @Controller('media')
 @ApiTags('media')
 export class MediaController {
-  constructor(private readonly storage: LocalObjectStorage) {}
+  constructor(@Inject(OBJECT_STORAGE) private readonly storage: ObjectStorage) {}
 
   @Public()
   @Get('*path')
@@ -19,18 +17,11 @@ export class MediaController {
     if (relative.split('/').includes('custom-orders') || relative.includes('..')) {
       throw new NotFoundException('File not found.');
     }
-    let absolute: string;
-    try {
-      absolute = this.storage.resolveAbsolute(relative);
-    } catch {
+    const object = await this.storage.get(relative);
+    if (!object) {
       throw new NotFoundException('File not found.');
     }
-    try {
-      await access(absolute);
-    } catch {
-      throw new NotFoundException('File not found.');
-    }
-    const lower = absolute.toLowerCase();
+    const lower = relative.toLowerCase();
     const mime = lower.endsWith('.png')
       ? 'image/png'
       : lower.endsWith('.webp')
@@ -45,6 +36,6 @@ export class MediaController {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Content-Disposition', `${disposition}; filename="${filename}"`);
     response.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
-    return new StreamableFile(createReadStream(absolute));
+    return new StreamableFile(object.stream);
   }
 }

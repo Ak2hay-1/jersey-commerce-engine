@@ -123,7 +123,7 @@ export async function listBackupObjects(
     );
     for (const obj of page.Contents ?? []) {
       const key = obj.Key;
-      if (!key) {
+      if (!key || !key.startsWith(prefix)) {
         continue;
       }
       const fileName = key.slice(prefix.length);
@@ -146,6 +146,10 @@ export async function deleteBackupObject(
   config: R2BackupConfig,
   key: string,
 ): Promise<void> {
+  // The bucket may be shared with media (STORAGE_DRIVER=r2); never delete outside backups/.
+  if (!key.startsWith('backups/') || key.includes('..')) {
+    throw new Error('Refusing to delete a non-backup R2 object.');
+  }
   await client.send(
     new DeleteObjectCommand({
       Bucket: config.bucket,
